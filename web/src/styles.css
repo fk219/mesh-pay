@@ -1791,3 +1791,11 @@ html[data-theme="light"] body {
 html[data-theme="light"] ::selection {
   background: rgba(77, 122, 0, 0.22);
 }
+
+.metric strong.ok-text {
+  color: var(--signal);
+}
+
+.metric strong.bad-text {
+  color: var(--amber);
+}

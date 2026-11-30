@@ -11,5 +11,6 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || '',
   packetMaxAgeSeconds: number(process.env.PACKET_MAX_AGE_SECONDS, 86400),
   idempotencyTtlSeconds: number(process.env.IDEMPOTENCY_TTL_SECONDS, 86400),
+  failpoint: process.env.FAILPOINT || '',
   nodeEnv: process.env.NODE_ENV || 'development'
 };

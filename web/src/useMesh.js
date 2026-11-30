@@ -8,6 +8,8 @@ export function useMesh() {
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [mesh, setMesh] = useState({ devices: [], idempotencyCacheSize: 0 });
+  const [reconciliation, setReconciliation] = useState(null);
+  const [metrics, setMetrics] = useState(null);
   const [serverKey, setServerKey] = useState(null);
   const [events, setEvents] = useState([]);
   const [lastResults, setLastResults] = useState([]);
@@ -22,14 +24,19 @@ export function useMesh() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const [accountsResponse, transactionsResponse, meshResponse] = await Promise.all([
-      api.accounts(),
-      api.transactions(50),
-      api.mesh()
-    ]);
+    const [accountsResponse, transactionsResponse, meshResponse, reconciliationResponse, metricsResponse] =
+      await Promise.all([
+        api.accounts(),
+        api.transactions(50),
+        api.mesh(),
+        api.reconciliation(),
+        api.metrics()
+      ]);
     setAccounts(accountsResponse.items);
     setTransactions(transactionsResponse.items);
     setMesh(meshResponse);
+    setReconciliation(reconciliationResponse);
+    setMetrics(metricsResponse);
     setError('');
   }, []);
 
@@ -165,6 +172,8 @@ export function useMesh() {
     accounts,
     transactions,
     mesh,
+    reconciliation,
+    metrics,
     serverKey,
     events,
     lastResults,

@@ -50,7 +50,7 @@ function Shell({ children, mesh, action, error, reset, onRetry }) {
           </div>
           <div className="status-line">
             <CircleDot size={12} />
-            <span>{mesh.idempotencyCacheSize} hashes claimed</span>
+            <span>{mesh.idempotencyCacheSize} durable claims</span>
           </div>
           <div className="status-line">
             <Activity size={12} />

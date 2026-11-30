@@ -7,3 +7,8 @@ dist/
 java-reference/target/
 *.log
 .DS_Store
+
+playwright-report/
+test-results/
+blob-report/
+

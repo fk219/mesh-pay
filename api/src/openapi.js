@@ -15,6 +15,29 @@ export const openapi = {
         responses: { 200: { description: 'API and database ready' }, 503: { description: 'Database unavailable' } }
       }
     },
+    '/api/health/ready': {
+      get: {
+        summary: 'Readiness with replica-set and transaction support',
+        responses: {
+          200: { description: 'Database reachable and transactions supported' },
+          503: { description: 'Database unreachable, or standalone without transactions' }
+        }
+      }
+    },
+    '/api/reconciliation': {
+      get: {
+        tags: ['ledger'],
+        summary: 'Compare ledger entries with account balances',
+        responses: { 200: { description: 'Balanced flag, totals, and per-account deltas' } }
+      }
+    },
+    '/api/metrics': {
+      get: {
+        tags: ['ledger'],
+        summary: 'Settlement outcomes, latency percentiles, and reconciliation status',
+        responses: { 200: { description: 'Operational metrics' } }
+      }
+    },
     '/api/server-key': {
       get: {
         summary: 'RSA public key and scheme metadata',
@@ -148,7 +171,9 @@ export const openapi = {
           vpa: { type: 'string' },
           holderName: { type: 'string' },
           balancePaise: { type: 'integer' },
-          balance: { type: 'string' }
+          balance: { type: 'string' },
+          openingBalancePaise: { type: 'integer' },
+          version: { type: 'integer' }
         }
       },
       Transaction: {
@@ -160,8 +185,78 @@ export const openapi = {
           receiverVpa: { type: 'string' },
           amount: { type: 'string' },
           status: { type: 'string', enum: ['SETTLED', 'REJECTED', 'PENDING'] },
+          reason: { type: 'string', nullable: true },
+          settlementMs: { type: 'integer', nullable: true },
           bridgeNodeId: { type: 'string' },
           hopCount: { type: 'integer' }
+        }
+      },
+      Reconciliation: {
+        type: 'object',
+        properties: {
+          balanced: { type: 'boolean' },
+          checkedAt: { type: 'string', format: 'date-time' },
+          totals: {
+            type: 'object',
+            properties: {
+              accounts: { type: 'integer' },
+              transactions: { type: 'integer' },
+              claims: { type: 'integer' },
+              missingLedgerEntries: { type: 'integer' },
+              pendingTransactions: { type: 'integer' },
+              openingBalancePaise: { type: 'integer' },
+              actualBalancePaise: { type: 'integer' },
+              deltaPaise: { type: 'integer' }
+            }
+          },
+          accounts: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                vpa: { type: 'string' },
+                openingBalancePaise: { type: 'integer' },
+                debitsPaise: { type: 'integer' },
+                creditsPaise: { type: 'integer' },
+                expectedBalancePaise: { type: 'integer' },
+                actualBalancePaise: { type: 'integer' },
+                deltaPaise: { type: 'integer' },
+                version: { type: 'integer' }
+              }
+            }
+          }
+        }
+      },
+      Metrics: {
+        type: 'object',
+        properties: {
+          outcomes: {
+            type: 'object',
+            properties: {
+              settled: { type: 'integer' },
+              rejected: { type: 'integer' },
+              invalid: { type: 'integer' },
+              total: { type: 'integer' }
+            }
+          },
+          latencyMs: {
+            type: 'object',
+            properties: {
+              samples: { type: 'integer' },
+              p50: { type: 'integer' },
+              p95: { type: 'integer' },
+              max: { type: 'integer' }
+            }
+          },
+          reconciliation: {
+            type: 'object',
+            properties: {
+              balanced: { type: 'boolean' },
+              checkedAt: { type: 'string' },
+              deltaPaise: { type: 'integer' },
+              missingLedgerEntries: { type: 'integer' }
+            }
+          }
         }
       }
     }

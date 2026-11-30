@@ -5,6 +5,7 @@ const accountSchema = new mongoose.Schema(
     vpa: { type: String, required: true, unique: true, trim: true },
     holderName: { type: String, required: true, trim: true },
     balancePaise: { type: Number, required: true, min: 0 },
+    openingBalancePaise: { type: Number, required: true, min: 0 },
     version: { type: Number, default: 0 }
   },
   { timestamps: true }
@@ -20,6 +21,7 @@ const transactionSchema = new mongoose.Schema(
     settledAt: { type: Date, default: null },
     bridgeNodeId: { type: String, default: 'unknown' },
     hopCount: { type: Number, default: 0 },
+    settlementMs: { type: Number, default: null },
     status: {
       type: String,
       enum: ['PENDING', 'SETTLED', 'REJECTED'],
@@ -33,12 +35,65 @@ const transactionSchema = new mongoose.Schema(
 
 transactionSchema.index({ createdAt: -1 });
 
-export const Account = mongoose.models.Account || mongoose.model('Account', accountSchema);
-export const Transaction = mongoose.models.Transaction || mongoose.model('Transaction', transactionSchema);
+const ledgerEntrySchema = new mongoose.Schema(
+  {
+    transaction: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Transaction',
+      required: true,
+      index: true
+    },
+    packetHash: { type: String, required: true, index: true },
+    vpa: { type: String, required: true, index: true },
+    direction: { type: String, enum: ['DEBIT', 'CREDIT'], required: true },
+    amountPaise: { type: Number, required: true, min: 1 },
+    balanceAfterPaise: { type: Number, required: true }
+  },
+  { timestamps: true }
+);
+
+ledgerEntrySchema.index({ transaction: 1, vpa: 1, direction: 1 }, { unique: true });
+ledgerEntrySchema.index({ vpa: 1, createdAt: -1 });
+
+const packetClaimSchema = new mongoose.Schema(
+  {
+    packetHash: { type: String, required: true, unique: true, index: true },
+    outcome: {
+      type: String,
+      enum: ['SETTLED', 'REJECTED', 'INVALID'],
+      required: true,
+      index: true
+    },
+    reason: { type: String, default: null },
+    transactionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction', default: null },
+    senderVpa: { type: String, default: null },
+    receiverVpa: { type: String, default: null },
+    amountPaise: { type: Number, default: null },
+    bridgeNodeId: { type: String, default: 'unknown' },
+    hopCount: { type: Number, default: 0 },
+    durationMs: { type: Number, default: 0 }
+  },
+  { timestamps: true }
+);
+
+packetClaimSchema.index({ createdAt: -1 });
+packetClaimSchema.index({ outcome: 1, createdAt: -1 });
+
+export const Account =
+  mongoose.models.Account || mongoose.model('Account', accountSchema);
+export const Transaction =
+  mongoose.models.Transaction || mongoose.model('Transaction', transactionSchema);
+export const LedgerEntry =
+  mongoose.models.LedgerEntry || mongoose.model('LedgerEntry', ledgerEntrySchema);
+export const PacketClaim =
+  mongoose.models.PacketClaim || mongoose.model('PacketClaim', packetClaimSchema);
 
 export const SEED_ACCOUNTS = [
   { vpa: 'alice@demo', holderName: 'Alice', balancePaise: 500000 },
   { vpa: 'bob@demo', holderName: 'Bob', balancePaise: 100000 },
   { vpa: 'carol@demo', holderName: 'Carol', balancePaise: 250000 },
   { vpa: 'dave@demo', holderName: 'Dave', balancePaise: 50000 }
-];
+].map((account) => ({
+  ...account,
+  openingBalancePaise: account.balancePaise
+}));

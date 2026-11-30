@@ -38,6 +38,8 @@ export const api = {
   accounts: () => request('/api/accounts'),
   transactions: (limit = 50) => request(`/api/transactions?limit=${limit}`),
   mesh: () => request('/api/mesh/state'),
+  reconciliation: () => request('/api/reconciliation'),
+  metrics: () => request('/api/metrics'),
   serverKey: () => request('/api/server-key'),
   send: (payload) => request('/api/demo/send', { method: 'POST', body: JSON.stringify(payload) }),
   gossip: () => request('/api/mesh/gossip', { method: 'POST', body: '{}' }),

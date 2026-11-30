@@ -86,7 +86,17 @@ function FlushResults({ results }) {
 }
 
 export function ControlRoom({ data }) {
-  const { accounts, transactions, mesh, events, lastResults, action, loading } = data;
+  const {
+    accounts,
+    transactions,
+    mesh,
+    reconciliation,
+    metrics,
+    events,
+    lastResults,
+    action,
+    loading
+  } = data;
   const [form, setForm] = useState({
     senderVpa: 'alice@demo',
     receiverVpa: 'bob@demo',
@@ -185,9 +195,14 @@ export function ControlRoom({ data }) {
           <span className="metric-foot">{settled.length} settled · {rejected} rejected</span>
         </div>
         <div className="metric">
-          <span className="metric-label">Idempotency claims</span>
-          <strong>{mesh.idempotencyCacheSize}</strong>
-          <span className="metric-foot">one claim per ciphertext hash</span>
+          <span className="metric-label">Ledger integrity</span>
+          <strong className={reconciliation?.balanced ? 'ok-text' : 'bad-text'}>
+            {reconciliation ? (reconciliation.balanced ? 'Balanced' : 'Drift') : '…'}
+          </strong>
+          <span className="metric-foot">
+            {reconciliation?.totals.claims ?? 0} durable claims · p95{' '}
+            {metrics?.latencyMs.p95 ?? 0} ms
+          </span>
         </div>
       </section>
 
@@ -400,7 +415,8 @@ export function ControlRoom({ data }) {
         <p>
           <strong>Honest limitation:</strong> the receiver cannot verify funds offline. A malicious
           sender can attempt a double-spend; the second settlement is rejected when it reaches the
-          ledger.
+          ledger. Every balance is checked against its opening balance plus double-entry ledger
+          rows, so drift is visible instead of silent.
         </p>
         <button type="button" className="link-button" onClick={data.reset} disabled={busy}>
           Reset the demo <ArrowRight size={13} />

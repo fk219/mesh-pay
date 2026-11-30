@@ -32,10 +32,10 @@ export function createApp() {
   });
 
   app.use((error, _req, res, _next) => {
-    const status = error.statusCode || 400;
+    const status = error.statusCode || 500;
     res.status(status).json({
       error: {
-        message: error.message || 'Request failed'
+        message: status >= 500 ? 'Settlement service failed' : error.message || 'Request failed'
       }
     });
   });

@@ -12,10 +12,12 @@ import {
   tamperDemoPacket
 } from './demo.js';
 import {
-  idempotencyCacheSize,
+  getMetrics,
+  getReconciliation,
   ingestPacket,
   listAccounts,
   listTransactions,
+  packetClaimCount,
   resetDemo
 } from './ledger.js';
 import { mesh } from './mesh.js';
@@ -35,9 +37,59 @@ router.get('/health', (_req, res) => {
   });
 });
 
+router.get('/health/ready', async (_req, res) => {
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+    return res.status(503).json({
+      ok: false,
+      service: 'mesh-pay-api',
+      database: 'disconnected',
+      transactions: false
+    });
+  }
+
+  const startedAt = Date.now();
+  try {
+    await mongoose.connection.db.admin().ping();
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+    const transactions = Boolean(hello.setName) || hello.msg === 'isdbgrid';
+
+    return res.status(transactions ? 200 : 503).json({
+      ok: transactions,
+      service: 'mesh-pay-api',
+      database: 'up',
+      transactions,
+      replication: hello.setName || hello.msg || 'standalone',
+      latencyMs: Date.now() - startedAt,
+      time: new Date().toISOString()
+    });
+  } catch (error) {
+    return res.status(503).json({
+      ok: false,
+      service: 'mesh-pay-api',
+      database: 'unreachable',
+      transactions: false,
+      error: error.message
+    });
+  }
+});
+
 router.get('/openapi.json', (_req, res) => {
   res.json(openapi);
 });
+
+router.get(
+  '/reconciliation',
+  wrap(async (_req, res) => {
+    res.json(await getReconciliation());
+  })
+);
+
+router.get(
+  '/metrics',
+  wrap(async (_req, res) => {
+    res.json(await getMetrics());
+  })
+);
 
 router.get('/server-key', (_req, res) => {
   res.json({
@@ -102,12 +154,16 @@ router.get(
   })
 );
 
-router.get('/mesh/state', (_req, res) => {
-  res.json({
-    devices: mesh.state(),
-    idempotencyCacheSize: idempotencyCacheSize()
-  });
-});
+router.get(
+  '/mesh/state',
+  wrap(async (_req, res) => {
+    res.json({
+      devices: mesh.state(),
+      idempotencyCacheSize: await packetClaimCount(),
+      durableClaims: true
+    });
+  })
+);
 
 router.post('/mesh/gossip', (_req, res) => {
   res.json(mesh.gossipOnce());

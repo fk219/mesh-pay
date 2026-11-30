@@ -1,14 +1,16 @@
 import { config } from './config.js';
-import { connectDb, disconnectDb } from './db.js';
-import { seedAccounts } from './ledger.js';
+import { assertTransactionSupport, connectDb, disconnectDb } from './db.js';
+import { ensureLedgerFoundation, seedAccounts } from './ledger.js';
 import { createApp } from './app.js';
 
 await connectDb(config.mongoUri);
+const replicaSet = await assertTransactionSupport();
 await seedAccounts();
+await ensureLedgerFoundation();
 
 const app = createApp();
 const server = app.listen(config.port, () => {
-  process.stdout.write(`UPI mesh API listening on ${config.port}\n`);
+  process.stdout.write(`UPI mesh API listening on ${config.port} (${replicaSet})\n`);
 });
 
 const shutdown = async () => {

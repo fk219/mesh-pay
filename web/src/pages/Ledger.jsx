@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, CircleSlash, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, CircleSlash, Scale, ShieldCheck } from 'lucide-react';
 
 const money = (paise) =>
   new Intl.NumberFormat('en-IN', {
@@ -152,7 +152,10 @@ export function Ledger({ data }) {
             <h2>One hash. One settlement.</h2>
             <div className="proof-row">
               <CheckCircle2 size={16} />
-              <p><strong>Settled once.</strong> The unique packet hash is the idempotency key.</p>
+              <p>
+                <strong>Settled once.</strong> A durable packet claim and the transaction commit
+                together. Concurrent duplicates cannot both win.
+              </p>
             </div>
             <div className="proof-row">
               <ShieldCheck size={16} />
@@ -160,15 +163,23 @@ export function Ledger({ data }) {
             </div>
             <div className="proof-row">
               <CircleSlash size={16} />
-              <p><strong>Replay-safe.</strong> A second delivery of the same packet is dropped.</p>
+              <p><strong>Replay-safe.</strong> A second delivery of the same packet returns the original outcome.</p>
+            </div>
+            <div className="proof-row">
+              <Scale size={16} />
+              <p>
+                <strong>Reconciled.</strong> Every balance is checked against opening balance plus
+                double-entry debits and credits.
+              </p>
             </div>
           </div>
 
           <div className="panel side-note">
             <p className="eyebrow">READ THE CODE</p>
             <p>
-              The server hashes the base64 ciphertext, claims it, decrypts it, checks freshness, then
-              writes the debit and credit. The ledger row is the durable record of that decision.
+              The server hashes the ciphertext, authenticates and decrypts it, then commits the
+              claim, transaction, debit, credit, and balance updates in one MongoDB transaction.
+              Reconciliation checks the result independently.
             </p>
             <Link to="/how-it-works" className="link-button">
               How the pipeline works <ArrowUpRight size={13} />
