@@ -56,6 +56,9 @@ const invalid = (packetHash, reason) => ({
 
 const isDuplicateKey = (error) => error?.code === 11000 || error?.code === 11001;
 
+const claimExpiresAt = () =>
+  new Date(Date.now() + Math.max(60, config.idempotencyTtlSeconds) * 1000);
+
 const maybeFail = (point) => {
   if (config.nodeEnv !== 'production' && config.failpoint === point) {
     throw new Error(`Injected failure: ${point}`);
@@ -68,6 +71,19 @@ export async function ensureIndexes() {
     Transaction.init(),
     LedgerEntry.init(),
     PacketClaim.init()
+  ]);
+
+  // Claims written before retention existed get a TTL based on their creation
+  // time. The TTL monitor then expires them; it never shortens the duplicate
+  // window of a fresh claim.
+  await PacketClaim.updateMany({ expiresAt: null }, [
+    {
+      $set: {
+        expiresAt: {
+          $add: ['$createdAt', Math.max(60, config.idempotencyTtlSeconds) * 1000]
+        }
+      }
+    }
   ]);
 }
 
@@ -200,7 +216,8 @@ async function recordInvalid(packetHash, reason, bridgeNodeId, hopCount, duratio
       reason,
       bridgeNodeId,
       hopCount,
-      durationMs
+      durationMs,
+      expiresAt: claimExpiresAt()
     });
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
@@ -292,7 +309,8 @@ async function settle(instruction, packetHash, bridgeNodeId, hopCount) {
                 amountPaise,
                 bridgeNodeId,
                 hopCount,
-                durationMs: Date.now() - started
+                durationMs: Date.now() - started,
+                expiresAt: claimExpiresAt()
               }
             ],
             { session }
@@ -367,7 +385,8 @@ async function settle(instruction, packetHash, bridgeNodeId, hopCount) {
               amountPaise,
               bridgeNodeId,
               hopCount,
-              durationMs: Date.now() - started
+              durationMs: Date.now() - started,
+              expiresAt: claimExpiresAt()
             }
           ],
           { session }

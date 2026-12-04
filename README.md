@@ -50,7 +50,7 @@ The server decrypts the AES key with its RSA private key, then authenticates and
 
 **Gossip routing.** Five virtual phones form the mesh: four offline relays and one 4G bridge. A gossip round copies packets to nearby phones and decrements the TTL at each hop. The bridge uploads its copies when flushed.
 
-**Exactly-once settlement.** The SHA-256 hash of the base64 ciphertext is the idempotency key. A durable `PacketClaim` row with a unique index records every attempt, including invalid packets. For a valid payment, the claim, the transaction, both ledger entries, and both balance updates commit in one MongoDB transaction. Concurrent duplicates cannot both commit.
+**Exactly-once settlement.** The SHA-256 hash of the base64 ciphertext is the idempotency key. A durable `PacketClaim` row with a unique index records every attempt, including invalid packets. For a valid payment, the claim, the transaction, both ledger entries, and both balance updates commit in one MongoDB transaction. Concurrent duplicates cannot both commit. Claims carry an `expiresAt` TTL (`IDEMPOTENCY_TTL_SECONDS`, default 24 hours), so the duplicate window is retained deliberately and does not grow forever.
 
 ## Guarantees
 
@@ -128,7 +128,7 @@ MongoDB transaction
 | `accounts` | VPA, holder, current balance, opening balance, version | `vpa` unique |
 | `transactions` | Instruction, status, settlement latency | `packetHash` unique, `createdAt`, `status` |
 | `ledgerentries` | One debit and one credit per settled transaction | `(transaction, vpa, direction)` unique |
-| `packetclaims` | One row per unique ciphertext, including invalid packets | `packetHash` unique, `outcome + createdAt` |
+| `packetclaims` | One row per unique ciphertext, including invalid packets | `packetHash` unique, `expiresAt` TTL, `outcome + createdAt` |
 
 ### Reconciliation
 
@@ -157,8 +157,9 @@ Performance from `api/scripts/benchmark.js` on a local single-node replica set:
 |---|---:|---:|---:|
 | 100 transfers, concurrency 5 | 50.3/s | 79.68 ms | 177.55 ms |
 | 200 transfers, concurrency 20 | 17.28/s | 917.02 ms | 2,665.3 ms |
+| 1,000 transfers, concurrency 20 | 54.32/s | 190.42 ms | 1,312.11 ms |
 
-The 20-worker run is slower because every settlement is a snapshot transaction touching two shared accounts; write conflicts are retried, which shows up as queueing. A two-settlement Atlas smoke run recorded p50 303 ms / p95 555 ms. Full caveats are in [`docs/performance.md`](docs/performance.md).
+The 200-transfer run is the noisiest because it starts from a cold replica set; the 1,000-transfer run settles every packet with zero ledger drift. The 20-worker runs are slower than the 5-worker run because every settlement is a snapshot transaction touching two shared accounts; write conflicts are retried, which shows up as queueing. A two-settlement Atlas smoke run recorded p50 303 ms / p95 555 ms. Full caveats are in [`docs/performance.md`](docs/performance.md).
 
 ## API
 
@@ -317,10 +318,10 @@ After a deploy, run one full route and check `GET /api/reconciliation` for `bala
 - Idempotency is per ciphertext. Re-encrypting the same economic instruction produces a different hash and is treated as a new packet.
 - The mesh is simulated in software. Real BLE discovery, background execution, and battery constraints are out of scope.
 - The RSA private key is generated per process and lost on restart. A production system needs an HSM or KMS.
-- Claims and transactions have no TTL. A larger deployment needs retention and archival.
+- Claims expire after `IDEMPOTENCY_TTL_SECONDS` (default 24 hours) through a MongoDB TTL index. Transactions and ledger entries are kept for reconciliation.
 - The demo PIN is hashed but never verified against a bank or UPI PIN authority.
 - This is not connected to NPCI, a bank core, or a real payment rail.
-- Throughput is limited by account-level contention; the 20-worker benchmark shows the retry cost. Sharding hot accounts or queueing settlement is the next scale step.
+- Throughput is limited by account-level contention; the 1,000-transfer benchmark shows the retry cost. Sharding hot accounts behind a durable settlement queue is the next scale step.
 - The Render free plan can cold-start after inactivity.
 
 The cryptography, idempotency, ledger, and reconciliation code are production-shaped; the surrounding infrastructure is deliberately demo-sized.

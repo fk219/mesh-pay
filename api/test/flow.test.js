@@ -231,6 +231,26 @@ describe('UPI mesh API', () => {
     expect(reconciliation.body.accounts.find((row) => row.vpa === 'bob@demo').deltaPaise).toBe(1234);
   });
 
+  it('expires packet claims on the configured retention window', async () => {
+    const models = await import('../src/models.js');
+    const { packet } = demo.createPacket({
+      senderVpa: 'alice@demo',
+      receiverVpa: 'bob@demo',
+      amount: 3,
+      pin: '1234'
+    });
+    await ledger.ingestPacket(packet, 'bridge-retention', 0);
+
+    const claim = await models.PacketClaim.findOne({ packetHash: { $exists: true } }).lean();
+    expect(claim?.expiresAt).toBeInstanceOf(Date);
+    expect(claim.expiresAt.getTime()).toBeGreaterThan(Date.now());
+
+    const indexes = await models.PacketClaim.collection.indexes();
+    const ttl = indexes.find((index) => index.name === 'claim_retention_ttl');
+    expect(ttl?.expireAfterSeconds).toBe(0);
+    expect(ttl?.key).toEqual({ expiresAt: 1 });
+  });
+
   it('returns durable claim counts and settlement metrics', async () => {
     const { packet } = demo.createPacket({
       senderVpa: 'alice@demo',

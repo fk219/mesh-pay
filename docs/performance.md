@@ -41,6 +41,17 @@ The benchmark creates ten disposable accounts with ₹10,000 each and rotates fi
 
 The 20-way run is slower because every settlement is a snapshot transaction that updates two account documents. With ten accounts and twenty workers, write conflicts are common; the retry budget absorbs them, but queueing shows up as latency. At 5-way concurrency the ledger is comfortably sequential.
 
+### 1,000 transfers, concurrency 20
+
+| Metric | Result |
+|---|---:|
+| Settled | **1,000 / 1,000** |
+| Throughput | **54.32 settlements/s** |
+| p50 | **190.42 ms** |
+| p95 | **1,312.11 ms** |
+| Max | **2,715.70 ms** |
+| Reconciliation | Balanced, 0 paise drift, 1,000 claims / 1,000 transactions |
+
 ### Atlas sample
 
 A two-settlement smoke run against MongoDB Atlas (`atlas-6urbo1-shard-0`) recorded a p50 of **303 ms** and a p95 of **555 ms**. The sample is too small to call a benchmark; it shows the network and Atlas round-trip cost that the local run excludes. `/api/health/ready` added a 295 ms Atlas ping in the same session.

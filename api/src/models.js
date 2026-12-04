@@ -71,13 +71,15 @@ const packetClaimSchema = new mongoose.Schema(
     amountPaise: { type: Number, default: null },
     bridgeNodeId: { type: String, default: 'unknown' },
     hopCount: { type: Number, default: 0 },
-    durationMs: { type: Number, default: 0 }
+    durationMs: { type: Number, default: 0 },
+    expiresAt: { type: Date, default: null }
   },
   { timestamps: true }
 );
 
 packetClaimSchema.index({ createdAt: -1 });
 packetClaimSchema.index({ outcome: 1, createdAt: -1 });
+packetClaimSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'claim_retention_ttl' });
 
 export const Account =
   mongoose.models.Account || mongoose.model('Account', accountSchema);
