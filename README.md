@@ -213,7 +213,7 @@ A duplicate response includes `originalOutcome` and the original `transactionId`
 | Security | Helmet, `express-rate-limit`, operator token | Headers, request limits, reset gate |
 | Observability | Custom request context | Request IDs and one JSON log entry per response |
 | API contract | Hand-written OpenAPI 3.1 | Machine-readable contract served by the API |
-| Tests | Vitest 2, Supertest, `mongodb-memory-server` | 15 API tests with a real single-node replica set |
+| Tests | Vitest 2, Supertest, `mongodb-memory-server` | 18 API tests with a real single-node replica set |
 | Browser test | Playwright | Full route, duplicate storm, integrity, ledger |
 | Deployment | Render, Vercel, Docker, GitHub Actions | API hosting, static frontend, container build, CI |
 
@@ -306,7 +306,7 @@ The API seeds four demo accounts on startup if the account collection is empty, 
 
 ```bash
 cd api
-npm test                    # 15 tests, real in-memory replica set
+npm test                    # 18 tests, real in-memory replica set
 npm run bench               # 200 transfers at 20 workers, local replica set
 
 cd ../web
