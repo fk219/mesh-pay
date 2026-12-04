@@ -5,6 +5,8 @@ import {
   LedgerEntry,
   PacketClaim,
   SEED_ACCOUNTS,
+  SettlementJob,
+  SettlementShard,
   Transaction
 } from './models.js';
 import { config } from './config.js';
@@ -70,7 +72,9 @@ export async function ensureIndexes() {
     Account.init(),
     Transaction.init(),
     LedgerEntry.init(),
-    PacketClaim.init()
+    PacketClaim.init(),
+    SettlementJob.init(),
+    SettlementShard.init()
   ]);
 
   // Claims written before retention existed get a TTL based on their creation
@@ -179,6 +183,8 @@ export async function resetDemo() {
     Transaction.deleteMany({}),
     LedgerEntry.deleteMany({}),
     PacketClaim.deleteMany({}),
+    SettlementJob.deleteMany({}),
+    SettlementShard.updateMany({}, { $set: { lockedUntil: null, lockedBy: '' } }),
     Account.deleteMany({})
   ]);
   await Account.insertMany(SEED_ACCOUNTS);
@@ -432,11 +438,9 @@ async function settle(instruction, packetHash, bridgeNodeId, hopCount) {
   throw new SettlementBusyError();
 }
 
-export async function ingestPacket(packet, bridgeNodeId = 'unknown', hopCount = 0) {
-  const started = Date.now();
-
+export function inspectPacket(packet, bridgeNodeId = 'unknown', hopCount = 0) {
   if (!packet?.ciphertext) {
-    return recordInvalid('?', 'missing_ciphertext', bridgeNodeId, hopCount, 0);
+    return { ok: false, reason: 'missing_ciphertext', packetHash: '?' };
   }
 
   const packetHash = hashCiphertext(packet.ciphertext);
@@ -445,27 +449,38 @@ export async function ingestPacket(packet, bridgeNodeId = 'unknown', hopCount = 
   try {
     instruction = decryptInstruction(packet.ciphertext);
   } catch {
+    return { ok: false, reason: 'decryption_failed', packetHash };
+  }
+
+  const ageSeconds = (Date.now() - Number(instruction.signedAt)) / 1000;
+  if (!Number.isFinite(ageSeconds)) {
+    return { ok: false, reason: 'invalid_timestamp', packetHash };
+  }
+  if (ageSeconds > config.packetMaxAgeSeconds) {
+    return { ok: false, reason: 'stale_packet', packetHash };
+  }
+  if (ageSeconds < -300) {
+    return { ok: false, reason: 'future_dated', packetHash };
+  }
+
+  return { ok: true, packetHash, instruction, bridgeNodeId, hopCount };
+}
+
+export async function ingestPacket(packet, bridgeNodeId = 'unknown', hopCount = 0) {
+  const started = Date.now();
+  const inspected = inspectPacket(packet, bridgeNodeId, hopCount);
+
+  if (!inspected.ok) {
     return recordInvalid(
-      packetHash,
-      'decryption_failed',
+      inspected.packetHash,
+      inspected.reason,
       bridgeNodeId,
       hopCount,
       Date.now() - started
     );
   }
 
-  const ageSeconds = (Date.now() - Number(instruction.signedAt)) / 1000;
-  if (!Number.isFinite(ageSeconds)) {
-    return recordInvalid(packetHash, 'invalid_timestamp', bridgeNodeId, hopCount, Date.now() - started);
-  }
-  if (ageSeconds > config.packetMaxAgeSeconds) {
-    return recordInvalid(packetHash, 'stale_packet', bridgeNodeId, hopCount, Date.now() - started);
-  }
-  if (ageSeconds < -300) {
-    return recordInvalid(packetHash, 'future_dated', bridgeNodeId, hopCount, Date.now() - started);
-  }
-
-  return settle(instruction, packetHash, bridgeNodeId, hopCount);
+  return settle(inspected.instruction, inspected.packetHash, bridgeNodeId, hopCount);
 }
 
 export async function getReconciliation() {

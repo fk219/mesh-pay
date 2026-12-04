@@ -81,6 +81,47 @@ packetClaimSchema.index({ createdAt: -1 });
 packetClaimSchema.index({ outcome: 1, createdAt: -1 });
 packetClaimSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'claim_retention_ttl' });
 
+const settlementJobSchema = new mongoose.Schema(
+  {
+    packetHash: { type: String, required: true, unique: true, index: true },
+    shard: { type: String, required: true, index: true },
+    packet: { type: mongoose.Schema.Types.Mixed, required: true },
+    bridgeNodeId: { type: String, default: 'unknown' },
+    hopCount: { type: Number, default: 0 },
+    status: {
+      type: String,
+      enum: ['QUEUED', 'PROCESSING', 'DONE', 'FAILED'],
+      default: 'QUEUED',
+      index: true
+    },
+    result: { type: mongoose.Schema.Types.Mixed, default: null },
+    error: { type: String, default: '' },
+    attempts: { type: Number, default: 0 },
+    lockedAt: { type: Date, default: null },
+    lockedBy: { type: String, default: '' },
+    expiresAt: { type: Date, required: true }
+  },
+  { timestamps: true }
+);
+
+settlementJobSchema.index({ shard: 1, status: 1, createdAt: 1 });
+settlementJobSchema.index({ status: 1, createdAt: 1 });
+settlementJobSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'settlement_job_ttl' });
+
+const settlementShardSchema = new mongoose.Schema(
+  {
+    _id: { type: String, required: true },
+    lockedUntil: { type: Date, default: null },
+    lockedBy: { type: String, default: '' }
+  },
+  { timestamps: true }
+);
+
+export const SettlementJob =
+  mongoose.models.SettlementJob || mongoose.model('SettlementJob', settlementJobSchema);
+export const SettlementShard =
+  mongoose.models.SettlementShard || mongoose.model('SettlementShard', settlementShardSchema);
+
 export const Account =
   mongoose.models.Account || mongoose.model('Account', accountSchema);
 export const Transaction =

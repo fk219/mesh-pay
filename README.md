@@ -121,6 +121,13 @@ MongoDB transaction
         └── duplicate key -> DUPLICATE_DROPPED with original outcome
 ```
 
+With `SETTLEMENT_MODE=queue`, `ingestPacket` first writes a durable `SettlementJob`
+into a shard derived from the sender VPA. Workers lease one shard at a time, so
+same-sender settlements execute in order without write conflicts; a crashed
+worker's job is reclaimed after its lease expires. The HTTP caller waits for the
+job result, so the API contract is unchanged. The default remains `inline` for the
+small demo.
+
 ### Data model
 
 | Collection | Purpose | Key indexes |
@@ -129,6 +136,8 @@ MongoDB transaction
 | `transactions` | Instruction, status, settlement latency | `packetHash` unique, `createdAt`, `status` |
 | `ledgerentries` | One debit and one credit per settled transaction | `(transaction, vpa, direction)` unique |
 | `packetclaims` | One row per unique ciphertext, including invalid packets | `packetHash` unique, `expiresAt` TTL, `outcome + createdAt` |
+| `settlementjobs` | Durable queued settlement work, shard, result, attempts | `packetHash` unique, `(shard, status, createdAt)`, `expiresAt` TTL |
+| `settlementshards` | Lease row per shard, so one worker owns a shard at a time | `_id` (shard), `lockedUntil` |
 
 ### Reconciliation
 
@@ -150,6 +159,7 @@ Correctness from `api/test/flow.test.js`:
 | 12 concurrent spends against ₹500 | 5 settled, 7 rejected, balance ₹0 |
 | Failure after debit | full rollback |
 | Balance tampered outside the ledger | reconciliation reports the exact drift |
+| 20 concurrent uploads through the sharded queue | 1 settled, 19 duplicates, 16 shards leased |
 
 Performance from `api/scripts/benchmark.js` on a local single-node replica set:
 
@@ -157,9 +167,10 @@ Performance from `api/scripts/benchmark.js` on a local single-node replica set:
 |---|---:|---:|---:|
 | 100 transfers, concurrency 5 | 50.3/s | 79.68 ms | 177.55 ms |
 | 200 transfers, concurrency 20 | 17.28/s | 917.02 ms | 2,665.3 ms |
+| 200 transfers, concurrency 20, queue | 55.23/s | 355.78 ms | 462.07 ms |
 | 1,000 transfers, concurrency 20 | 54.32/s | 190.42 ms | 1,312.11 ms |
 
-The 200-transfer run is the noisiest because it starts from a cold replica set; the 1,000-transfer run settles every packet with zero ledger drift. The 20-worker runs are slower than the 5-worker run because every settlement is a snapshot transaction touching two shared accounts; write conflicts are retried, which shows up as queueing. A two-settlement Atlas smoke run recorded p50 303 ms / p95 555 ms. Full caveats are in [`docs/performance.md`](docs/performance.md).
+The 200-transfer run is the noisiest because it starts from a cold replica set; the 1,000-transfer run settles every packet with zero ledger drift. The 20-worker runs are slower than the 5-worker run because every settlement is a snapshot transaction touching two shared accounts; write conflicts are retried, which shows up as queueing. The queue run trades some throughput for a much tighter tail: shard leases serialize same-sender work, so fewer transactions collide. A two-settlement Atlas smoke run recorded p50 303 ms / p95 555 ms. Full caveats are in [`docs/performance.md`](docs/performance.md).
 
 ## API
 
@@ -180,7 +191,7 @@ All routes are under `/api`. Destructive reset routes require the `x-demo-admin-
 | `POST` | `/api/demo/replay` | Ingest the same packet twice and return both outcomes. |
 | `POST` | `/api/demo/duplicate-storm` | Ingest one packet four times concurrently. |
 | `POST` | `/api/demo/reset` | Restore balances, clear the ledger and claims, reset the mesh. |
-| `GET` | `/api/mesh/state` | Device packet counts and durable claim count. |
+| `GET` | `/api/mesh/state` | Device packet counts, durable claim count, settlement mode, and queue depth. |
 | `POST` | `/api/mesh/gossip` | Run one gossip round. |
 | `POST` | `/api/mesh/flush` | Upload every packet held by an online bridge. |
 | `POST` | `/api/mesh/reset` | Clear the mesh without touching the ledger. |
@@ -267,6 +278,11 @@ cp web/.env.example web/.env
 | `PORT` | No | API port; default `4100`. |
 | `CORS_ORIGIN` | No | Comma-separated browser origins. |
 | `PACKET_MAX_AGE_SECONDS` | No | Freshness window; default `86400`. |
+| `SETTLEMENT_MODE` | No | `inline` (default) or `queue` for the sharded durable settlement queue. |
+| `SETTLEMENT_SHARDS` | No | Queue shard count; default `16`. |
+| `SETTLEMENT_LEASE_MS` | No | Shard lease duration; default `15000`. |
+| `SETTLEMENT_WAIT_MS` | No | Caller wait for a queued result; default `15000`. |
+| `SETTLEMENT_MAX_ATTEMPTS` | No | Retries before a job is marked failed; default `3`. |
 | `ADMIN_TOKEN` | No | Operator token for reset endpoints. |
 | `FAILPOINT` | Test only | `after_debit` or `before_commit`; ignored in production. |
 | `VITE_API_URL` | Web | Optional API base URL. Unset uses the Vite `/api` proxy. |
@@ -298,7 +314,7 @@ npm run build
 npm run test:e2e            # Playwright: route + duplicate storm + ledger
 ```
 
-The API suite covers health/readiness, seeded accounts, gossip and flush settlement, durable claims, double-entry reconciliation, duplicate storms, concurrent distinct transfers, concurrent overspend, injected failure rollback, tampered ciphertext, replay, operator-token gating, validation, and balance-drift detection. The benchmark fails if any settlement is missing or reconciliation drifts.
+The API suite covers health/readiness, seeded accounts, gossip and flush settlement, durable claims, double-entry reconciliation, duplicate storms, concurrent distinct transfers, concurrent overspend, injected failure rollback, tampered ciphertext, replay, operator-token gating, validation, balance-drift detection, the queue path, and concurrent duplicate uploads through the queue. The benchmark fails if any settlement is missing or reconciliation drifts.
 
 CI runs the API tests, a 20-transfer benchmark smoke, Playwright, the web build, and a Docker build.
 
@@ -321,7 +337,7 @@ After a deploy, run one full route and check `GET /api/reconciliation` for `bala
 - Claims expire after `IDEMPOTENCY_TTL_SECONDS` (default 24 hours) through a MongoDB TTL index. Transactions and ledger entries are kept for reconciliation.
 - The demo PIN is hashed but never verified against a bank or UPI PIN authority.
 - This is not connected to NPCI, a bank core, or a real payment rail.
-- Throughput is limited by account-level contention; the 1,000-transfer benchmark shows the retry cost. Sharding hot accounts behind a durable settlement queue is the next scale step.
+- Throughput is limited by account-level contention. The inline path retries snapshot conflicts; `SETTLEMENT_MODE=queue` shards by sender and leases one worker per shard, which tightens the tail at a small throughput cost. A shard covers one sender, not every receiver it pays, so two senders paying the same receiver can still conflict.
 - The Render free plan can cold-start after inactivity.
 
 The cryptography, idempotency, ledger, and reconciliation code are production-shaped; the surrounding infrastructure is deliberately demo-sized.

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { publicKeyBase64 } from './crypto.js';
 import { openapi } from './openapi.js';
+import { config } from './config.js';
 import { demoLimiter, requireOperator, writeLimiter } from './security.js';
 import { validate } from './validate.js';
 import { bridgeIngestSchema, demoSendSchema } from './schemas.js';
@@ -14,12 +15,13 @@ import {
 import {
   getMetrics,
   getReconciliation,
-  ingestPacket,
   listAccounts,
   listTransactions,
   packetClaimCount,
   resetDemo
 } from './ledger.js';
+import { ingestPacket } from './ingest.js';
+import { queueStats } from './settlementQueue.js';
 import { mesh } from './mesh.js';
 
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -160,7 +162,9 @@ router.get(
     res.json({
       devices: mesh.state(),
       idempotencyCacheSize: await packetClaimCount(),
-      durableClaims: true
+      durableClaims: true,
+      settlementMode: config.settlementMode,
+      queue: await queueStats()
     });
   })
 );

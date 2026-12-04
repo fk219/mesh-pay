@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { encryptInstruction, sha256Hex } from './crypto.js';
-import { ingestPacket } from './ledger.js';
+import { ingestPacket } from './ingest.js';
 import { mesh } from './mesh.js';
 
 const DEMO_DEVICES = new Set([

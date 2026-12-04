@@ -8,6 +8,8 @@ let db;
 let ledger;
 let demo;
 let config;
+let ingest;
+let queue;
 
 const accountsFor = async () => {
   const accounts = await request(app).get('/api/accounts');
@@ -23,6 +25,8 @@ beforeAll(async () => {
   ledger = await import('../src/ledger.js');
   demo = await import('../src/demo.js');
   config = (await import('../src/config.js')).config;
+  ingest = await import('../src/ingest.js');
+  queue = await import('../src/settlementQueue.js');
   await ledger.seedAccounts({ force: true });
   const { createApp } = await import('../src/app.js');
   app = createApp();
@@ -319,5 +323,60 @@ describe('UPI mesh API', () => {
       .send({ senderVpa: 'alice@demo', receiverVpa: 'bob@demo', amount: -5, pin: '1' });
     expect(response.status).toBe(400);
     expect(response.body.error.details.length).toBeGreaterThan(0);
+  });
+});
+
+describe('sharded settlement queue', () => {
+  let stopWorkers;
+
+  beforeAll(async () => {
+    config.settlementMode = 'queue';
+    await queue.ensureQueueIndexes();
+    stopWorkers = queue.startSettlementWorkers({ intervalMs: 20 });
+  });
+
+  afterAll(() => {
+    stopWorkers?.();
+    config.settlementMode = 'inline';
+  });
+
+  it('settles a flushed packet through the durable queue', async () => {
+    await request(app)
+      .post('/api/demo/send')
+      .send({ senderVpa: 'alice@demo', receiverVpa: 'bob@demo', amount: 150, pin: '1234' });
+    await request(app).post('/api/mesh/gossip');
+    await request(app).post('/api/mesh/gossip');
+    const flush = await request(app).post('/api/mesh/flush');
+
+    expect(flush.body.results.filter((r) => r.outcome === 'SETTLED')).toHaveLength(1);
+
+    const accounts = await accountsFor();
+    expect(accounts['alice@demo'].balance).toBe('4850.00');
+    expect(accounts['bob@demo'].balance).toBe('1150.00');
+
+    const state = await request(app).get('/api/mesh/state');
+    expect(state.body.settlementMode).toBe('queue');
+    expect(state.body.queue.queued).toBe(0);
+    expect(state.body.queue.failed).toBe(0);
+  });
+
+  it('collapses concurrent duplicate uploads to one settlement', async () => {
+    const { packet } = demo.createPacket({
+      senderVpa: 'carol@demo',
+      receiverVpa: 'dave@demo',
+      amount: 20,
+      pin: '1234'
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => ingest.ingestPacket(packet, 'bridge-queue', 1))
+    );
+
+    expect(results.filter((result) => result.outcome === 'SETTLED')).toHaveLength(1);
+    expect(results.filter((result) => result.outcome === 'DUPLICATE_DROPPED')).toHaveLength(19);
+
+    const accounts = await accountsFor();
+    expect(accounts['carol@demo'].balance).toBe('2480.00');
+    expect(accounts['dave@demo'].balance).toBe('520.00');
   });
 });

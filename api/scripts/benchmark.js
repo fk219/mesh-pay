@@ -4,7 +4,10 @@ import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { connectDb, disconnectDb } from '../src/db.js';
 import { createPacket } from '../src/demo.js';
-import { getReconciliation, ingestPacket, seedAccounts } from '../src/ledger.js';
+import { getReconciliation, seedAccounts } from '../src/ledger.js';
+import { config } from '../src/config.js';
+import { ingestPacket } from '../src/ingest.js';
+import { ensureQueueIndexes, startSettlementWorkers } from '../src/settlementQueue.js';
 import { Account } from '../src/models.js';
 
 const total = Math.max(20, Number(process.env.BENCH_TOTAL || 200));
@@ -39,6 +42,15 @@ console.log(`Benchmark database: ${databaseName}`);
 
 await connectDb(mongoUri);
 await seedAccounts({ force: true });
+
+let stopWorkers = null;
+if (config.settlementMode === 'queue') {
+  await ensureQueueIndexes();
+  stopWorkers = startSettlementWorkers({ intervalMs: 20 });
+  console.log(`Settlement mode: queue (${config.settlementShards} shards)`);
+} else {
+  console.log('Settlement mode: inline');
+}
 
 const hotRow = process.env.BENCH_HOT === '1';
 const benchAccounts = Array.from({ length: 10 }, (_, index) => ({
@@ -96,6 +108,7 @@ console.log(
       total,
       concurrency,
       hotRow,
+      settlementMode: config.settlementMode,
       elapsedMs: Math.round(elapsedMs),
       throughputPerSecond: Number((total / (elapsedMs / 1000)).toFixed(2)),
       latencyMs: {
@@ -119,6 +132,7 @@ console.log(
 const balanced = reconciliation.balanced;
 const exactlyOnce = outcomes.SETTLED === total && reconciliation.totals.transactions === total;
 
+if (stopWorkers) stopWorkers();
 await mongoose.connection.db.dropDatabase();
 await disconnectDb();
 if (mongod) await mongod.stop();

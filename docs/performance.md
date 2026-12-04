@@ -41,6 +41,26 @@ The benchmark creates ten disposable accounts with ₹10,000 each and rotates fi
 
 The 20-way run is slower because every settlement is a snapshot transaction that updates two account documents. With ten accounts and twenty workers, write conflicts are common; the retry budget absorbs them, but queueing shows up as latency. At 5-way concurrency the ledger is comfortably sequential.
 
+### 200 transfers, concurrency 20, sharded queue
+
+`SETTLEMENT_MODE=queue` writes a durable job per packet, sharded by sender VPA,
+and leases one shard to one worker at a time.
+
+| Metric | Result |
+|---|---:|
+| Settled | 200 / 200 |
+| Throughput | **55.23 settlements/s** |
+| p50 | **355.78 ms** |
+| p95 | **462.07 ms** |
+| Max | 597.12 ms |
+| Reconciliation | Balanced, 0 paise drift, 200 claims / 200 transactions |
+
+The queue path is slower at the median than the inline run because every caller
+waits for a durable job to be written, claimed, and processed. The tail is much
+tighter: shard leases prevent the same sender from colliding with itself, so the
+p95 falls from 767.82 ms inline to 462.07 ms. That is the trade-off the queue is
+for, not raw throughput.
+
 ### 1,000 transfers, concurrency 20
 
 | Metric | Result |
@@ -76,4 +96,4 @@ The automated suite in `api/test/flow.test.js` proves the invariants:
 - Throughput is limited by account-level contention, not by Express. Every transfer touches two documents and uses snapshot isolation.
 - The retry budget converts write conflicts into added latency. At higher concurrency, p95 grows before throughput does.
 - The benchmark does not measure mesh gossip or RSA encryption; it isolates the settlement path.
-- A production system would shard hot accounts, move settlement to a queue, or batch account updates. Those are documented next steps, not implemented claims.
+- A production system would shard hot accounts, move settlement to a queue, or batch account updates. The sharded queue is now implemented behind `SETTLEMENT_MODE=queue`; it shards by sender, not by every account pair, so two senders paying the same receiver can still conflict. Batching account updates is still a documented next step.
