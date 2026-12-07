@@ -1,0 +1,12 @@
+flowchart LR
+  S[Sender phone<br/>seals payment] -->|ciphertext| R1[Relay phone 1]
+  S -->|ciphertext| R2[Relay phone 2]
+  R1 -->|gossip round| R2
+  R2 --> B[4G bridge]
+  B -->|flush| API[Express API]
+  API --> DEC[RSA-OAEP unwrap<br/>AES-256-GCM open]
+  DEC --> CLAIM[PacketClaim<br/>SHA-256 idempotency key]
+  CLAIM --> TX[MongoDB transaction]
+  TX --> L[Double-entry ledger]
+  L --> REC[Reconciliation endpoint]
+  W[React control room] -->|/api| API

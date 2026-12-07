@@ -12,6 +12,14 @@ This is a systems and cryptography demo, not a real UPI rail. No real money move
 
 Part of [Furqan Khan's portfolio](https://furqankhan.dev).
 
+## Review this project
+
+- [Case study](docs/case-study.md): the exactly-once problem, hybrid encryption, failure modes, and trade-offs.
+- [Architecture](docs/architecture.svg): sender, mesh, bridge, settlement transaction, and reconciliation.
+- [90-second walkthrough](docs/walkthrough.md): the exact lab path and what to say.
+- [Security and performance pass](docs/security-performance.md): crypto, rate limits, indexes, and benchmark evidence.
+- [CI](https://github.com/fk219/mesh-pay/actions/workflows/ci.yml): 18 API tests plus web Playwright flows.
+
 **Live:** https://meshpay.furqankhan.dev · **API readiness:** https://mesh-pay-api.onrender.com/api/health/ready · **Source:** https://github.com/fk219/mesh-pay · **Case study:** https://furqankhan.dev
 
 ## What it is
