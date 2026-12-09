@@ -1,0 +1,61 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .cap {
+      position: absolute;
+      left: 120px;
+      bottom: 84px;
+      background: rgba(13, 20, 25, 0.85);
+      color: #eaf4ee;
+      font-family: "Inter", sans-serif;
+      font-weight: 600;
+      font-size: 30px;
+      line-height: 1;
+      padding: 20px 30px;
+      border-radius: 10px;
+      border: 1px solid rgba(232, 245, 238, 0.2);
+    }
+    .cap em {
+      color: #b8f36b;
+      font-style: normal;
+    }
+  </style>
+
+  <div id="root" data-composition-id="caps" data-width="1920" data-height="1080">
+    <div id="cap-1" class="clip" data-start="0.6" data-duration="2.4" data-track-index="2">
+      <p id="cap1-text" class="cap">Offline payments. <em>Deferred settlement.</em></p>
+    </div>
+    <div id="cap-2" class="clip" data-start="3.8" data-duration="2.4" data-track-index="2">
+      <p id="cap2-text" class="cap">Gossip → bridge → ledger.</p>
+    </div>
+    <div id="cap-3" class="clip" data-start="6.6" data-duration="3.4" data-track-index="2">
+      <p id="cap3-text" class="cap"><em>Exactly one</em> settles.</p>
+    </div>
+    <div id="cap-4" class="clip" data-start="10.6" data-duration="1.8" data-track-index="2">
+      <p id="cap4-text" class="cap">Δ 0 — always.</p>
+    </div>
+    <div id="cap-5" class="clip" data-start="12.9" data-duration="2.3" data-track-index="2">
+      <p id="cap5-text" class="cap"><em>One</em> delivery.</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const entries = [
+      ["#cap1-text", 0.6],
+      ["#cap2-text", 3.8],
+      ["#cap3-text", 6.6],
+      ["#cap4-text", 10.6],
+      ["#cap5-text", 12.9]
+    ];
+    entries.forEach(([sel, at]) => {
+      tl.fromTo(sel, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, at);
+    });
+    window.__timelines["caps"] = tl;
+  </script>
+</template>

@@ -1,0 +1,137 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #080c10;
+      font-family: "Inter", sans-serif;
+      color: #eaf4ee;
+      overflow: hidden;
+    }
+    .s2-kicker {
+      position: absolute;
+      top: 72px;
+      left: 150px;
+      font-family: "Space Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: rgba(234, 244, 238, 0.55);
+    }
+    .s2-node {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 2px solid rgba(232, 245, 238, 0.3);
+      background: #0d1419;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Space Mono", monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: rgba(234, 244, 238, 0.8);
+    }
+    .s2-node--bridge {
+      border-color: #b8f36b;
+      color: #b8f36b;
+    }
+    .s2-packet {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #b8f36b;
+      box-shadow: 0 0 24px rgba(184, 243, 107, 0.65);
+    }
+    .s2-api {
+      position: absolute;
+      left: 1470px;
+      top: 460px;
+      width: 300px;
+      border: 1px solid rgba(232, 245, 238, 0.22);
+      border-radius: 14px;
+      background: #0d1419;
+      padding: 28px 32px;
+      font-family: "Space Mono", monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: #eaf4ee;
+    }
+    .s2-api small {
+      display: block;
+      font-size: 18px;
+      font-weight: 400;
+      color: #8fa5a7;
+      margin-top: 8px;
+      letter-spacing: 0.08em;
+    }
+    .s2-linkline {
+      position: absolute;
+      height: 2px;
+      background: rgba(184, 243, 107, 0.55);
+      transform-origin: left center;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-kicker-clip" class="clip" data-start="0.05" data-duration="3.15" data-track-index="1">
+      <p id="s2-kicker" class="s2-kicker">The relay · Gossip rounds</p>
+    </div>
+
+    <div id="s2-nodes-clip" class="clip" data-start="0.1" data-duration="3.1" data-track-index="2">
+      <span id="s2-n1" class="s2-node" style="left: 210px; top: 400px" data-layout-ignore>R1</span>
+      <span id="s2-n2" class="s2-node" style="left: 500px; top: 250px" data-layout-ignore>R2</span>
+      <span id="s2-n3" class="s2-node" style="left: 790px; top: 480px" data-layout-ignore>R3</span>
+      <span id="s2-n4" class="s2-node" style="left: 1080px; top: 300px" data-layout-ignore>R4</span>
+      <span id="s2-nb" class="s2-node s2-node--bridge" style="left: 1180px; top: 620px" data-layout-ignore>B</span>
+    </div>
+
+    <div id="s2-packet-clip" class="clip" data-start="0.55" data-duration="2.1" data-track-index="3">
+      <span id="s2-packet" class="s2-packet" data-layout-ignore></span>
+    </div>
+
+    <div id="s2-flush-clip" class="clip" data-start="2.35" data-duration="0.85" data-track-index="4">
+      <div id="s2-api" class="s2-api">
+        SETTLE
+        <small>POST /api/mesh/flush</small>
+      </div>
+    </div>
+
+    <!-- SFX: hop ticks + flush click -->
+    <audio id="s2-hop1" data-start="0.7" data-duration="0.06" data-track-index="8" data-volume="0.5" src="assets/sfx/tick-soft.ogg"></audio>
+    <audio id="s2-hop2" data-start="1.2" data-duration="0.06" data-track-index="8" data-volume="0.5" src="assets/sfx/tick-soft.ogg"></audio>
+    <audio id="s2-hop3" data-start="1.7" data-duration="0.06" data-track-index="8" data-volume="0.5" src="assets/sfx/tick-soft.ogg"></audio>
+    <audio id="s2-flush" data-start="2.4" data-duration="0.06" data-track-index="8" data-volume="0.7" src="assets/sfx/click.ogg"></audio>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s2-kicker", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.05);
+    tl.fromTo(
+      ["#s2-n1", "#s2-n2", "#s2-n3", "#s2-n4", "#s2-nb"],
+      { opacity: 0, scale: 0.7 },
+      { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)", stagger: 0.08 },
+      0.1
+    );
+
+    // packet hops: R1 → R2 → R3 → bridge (three legs)
+    tl.fromTo("#s2-packet", { x: 240, y: 428, opacity: 0 }, { x: 532, y: 278, opacity: 1, duration: 0.55, ease: "power2.inOut" }, 0.55);
+    tl.fromTo("#s2-packet", { x: 532, y: 278 }, { x: 822, y: 508, duration: 0.55, ease: "power2.inOut" }, 1.15);
+    tl.fromTo("#s2-packet", { x: 822, y: 508 }, { x: 1212, y: 652, duration: 0.55, ease: "power2.inOut" }, 1.75);
+    tl.to("#s2-packet", { opacity: 0, duration: 0.15 }, 2.32);
+
+    // bridge pulse + API fire
+    tl.fromTo("#s2-nb", { boxShadow: "0 0 0px rgba(184,243,107,0)" }, { boxShadow: "0 0 46px rgba(184,243,107,0.7)", duration: 0.35, ease: "power2.out" }, 2.35);
+    tl.fromTo(
+      "#s2-api",
+      { opacity: 0, x: 60 },
+      { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" },
+      2.5
+    );
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MeshPay — launch</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  </head>
+  <body style="background: #080c10">
+    <div
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="16.4"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="s1" data-composition-id="s1" data-composition-src="compositions/s1-hook.html" data-start="0" data-duration="3.4" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s2" data-composition-id="s2" data-composition-src="compositions/s2-mesh.html" data-start="3.4" data-duration="3.2" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s3" data-composition-id="s3" data-composition-src="compositions/s3-storm.html" data-start="6.6" data-duration="4.3" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s4" data-composition-id="s4" data-composition-src="compositions/s4-ledger.html" data-start="10.9" data-duration="2.7" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="s5" data-composition-id="s5" data-composition-src="compositions/s5-outro.html" data-start="13.6" data-duration="2.8" data-track-index="1" data-width="1920" data-height="1080"></div>
+
+      <div id="caps" data-composition-id="caps" data-composition-src="compositions/captions.html" data-start="0" data-duration="16.4" data-track-index="2" data-width="1920" data-height="1080"></div>
+
+      <audio id="music" data-start="0" data-duration="16.4" data-track-index="6" data-volume="0.13" data-fade-out="1.5" src="assets/music/happy-beats-business-moves-vol-9-by-ende-dot-app.mp3"></audio>
+      <audio id="vo" data-start="0" data-duration="15.2" data-track-index="7" data-volume="1" src="assets/voiceover.wav"></audio>
+    </div>
+
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

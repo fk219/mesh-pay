@@ -1,0 +1,1 @@
+﻿MeshPay: offline payments over a Bluetooth-style mesh, settled exactly once. Twenty duplicates arrive — one settles, nineteen drop, and the ledger still balances to zero.

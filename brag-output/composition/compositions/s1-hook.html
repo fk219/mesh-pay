@@ -1,0 +1,76 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #080c10;
+      font-family: "Inter", sans-serif;
+      color: #eaf4ee;
+      overflow: hidden;
+    }
+    .s1-no {
+      position: absolute;
+      left: 110px;
+      top: 300px;
+      font-family: "Archivo Black", "Inter", sans-serif;
+      font-weight: 400;
+      font-size: 190px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #eaf4ee;
+    }
+    .s1-pays {
+      position: absolute;
+      left: 118px;
+      top: 560px;
+      font-family: "Space Mono", monospace;
+      font-weight: 700;
+      font-size: 96px;
+      line-height: 1;
+      color: #b8f36b;
+    }
+    .s1-sub {
+      position: absolute;
+      left: 122px;
+      top: 740px;
+      font-size: 30px;
+      color: rgba(234, 244, 238, 0.66);
+    }
+    .s1-kicker {
+      position: absolute;
+      top: 72px;
+      left: 120px;
+      font-family: "Space Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(234, 244, 238, 0.55);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-kicker-clip" class="clip" data-start="0.05" data-duration="3.3" data-track-index="2">
+      <p id="s1-kicker" class="s1-kicker">MeshPay · UPI simulation</p>
+    </div>
+    <div id="s1-no-clip" class="clip" data-start="0.15" data-duration="3.25" data-track-index="2">
+      <h1 id="s1-no" class="s1-no">No signal.</h1>
+    </div>
+    <div id="s1-pays-clip" class="clip" data-start="1.05" data-duration="2.35" data-track-index="2">
+      <p id="s1-pays" class="s1-pays">Still pays.</p>
+    </div>
+    <div id="s1-sub-clip" class="clip" data-start="1.85" data-duration="1.55" data-track-index="2">
+      <p id="s1-sub" class="s1-sub">Offline payments over a Bluetooth-style mesh.</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1-kicker", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.05);
+    tl.fromTo("#s1-no", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.55, ease: "power4.out" }, 0.15);
+    tl.fromTo("#s1-pays", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: "power4.out" }, 1.05);
+    tl.fromTo("#s1-sub", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 1.85);
+    tl.to(["#s1-no-clip", "#s1-pays-clip", "#s1-sub-clip", "#s1-kicker-clip"], { opacity: 0, duration: 0.28, ease: "power2.in" }, 3.05);
+    window.__timelines["s1"] = tl;
+  </script>
+</template>

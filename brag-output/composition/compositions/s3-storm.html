@@ -1,0 +1,131 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #080c10;
+      font-family: "Inter", sans-serif;
+      color: #eaf4ee;
+      overflow: hidden;
+    }
+    .s3-kicker {
+      position: absolute;
+      top: 72px;
+      left: 120px;
+      font-family: "Space Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: rgba(234, 244, 238, 0.6);
+    }
+    .s3-kicker strong {
+      color: #b8f36b;
+      font-weight: 700;
+    }
+    .s3-grid {
+      position: absolute;
+      left: 120px;
+      top: 190px;
+      right: 120px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 40px;
+      row-gap: 18px;
+    }
+    .s3-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(232, 245, 238, 0.16);
+      border-radius: 12px;
+      background: #0d1419;
+      padding: 14px 26px;
+      font-family: "Space Mono", monospace;
+      font-size: 24px;
+      color: rgba(234, 244, 238, 0.85);
+    }
+    .s3-row--settled {
+      background: #b8f36b;
+      border-color: #b8f36b;
+      color: #0b1206;
+      font-weight: 700;
+    }
+    .s3-row--dropped {
+      opacity: 0.42;
+      color: #8fa5a7;
+    }
+    .s3-row-state {
+      font-size: 17px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div id="s3-kicker-clip" class="clip" data-start="0.05" data-duration="4.25" data-track-index="1">
+      <p id="s3-kicker" class="s3-kicker"><strong>20 uploads</strong> · one payment</p>
+    </div>
+    <div id="s3-grid-clip" class="clip" data-start="0.15" data-duration="4.15" data-track-index="2">
+      <div id="s3-grid" class="s3-grid">
+        <div id="s3-r1" class="s3-row"><span>9f2a…c41d</span><span class="s3-row-state">SETTLED</span></div>
+        <div id="s3-r11" class="s3-row"><span>0c7d…9b3e</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r2" class="s3-row"><span>4e88…1f02</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r12" class="s3-row"><span>aa31…6d7c</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r3" class="s3-row"><span>b19c…44ae</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r13" class="s3-row"><span>77fe…02b9</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r4" class="s3-row"><span>62d0…f815</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r14" class="s3-row"><span>e4a9…b0dd</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r5" class="s3-row"><span>08cb…7713</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r15" class="s3-row"><span>19be…4c66</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r6" class="s3-row"><span>d751…e90a</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r16" class="s3-row"><span>2f64…a118</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r7" class="s3-row"><span>9013…58ce</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r17" class="s3-row"><span>c208…3f97</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r8" class="s3-row"><span>41ad…d660</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r18" class="s3-row"><span>8b9e…7244</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r9" class="s3-row"><span>36f7…92ab</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r19" class="s3-row"><span>51cc…80e5</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r10" class="s3-row"><span>af40…17d2</span><span class="s3-row-state">DUPLICATE</span></div>
+        <div id="s3-r20" class="s3-row"><span>6d11…b5f4</span><span class="s3-row-state">DUPLICATE</span></div>
+      </div>
+    </div>
+
+    <!-- SFX: two wave ticks -->
+    <audio id="s3-wave1" data-start="1.55" data-duration="0.06" data-track-index="8" data-volume="0.55" src="assets/sfx/wave.ogg"></audio>
+    <audio id="s3-wave2" data-start="2.0" data-duration="0.06" data-track-index="8" data-volume="0.55" src="assets/sfx/wave.ogg"></audio>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const left = ["#s3-r1", "#s3-r2", "#s3-r3", "#s3-r4", "#s3-r5", "#s3-r6", "#s3-r7", "#s3-r8", "#s3-r9", "#s3-r10"];
+    const right = ["#s3-r11", "#s3-r12", "#s3-r13", "#s3-r14", "#s3-r15", "#s3-r16", "#s3-r17", "#s3-r18", "#s3-r19", "#s3-r20"];
+
+    // slam in: left column wave then right column wave
+    left.forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0.15 + i * 0.07);
+    });
+    right.forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0.5 + i * 0.07);
+    });
+
+    // wave 1: left column drops to duplicate state; the first row settles lime
+    tl.to("#s3-r1", { backgroundColor: "#b8f36b", borderColor: "#b8f36b", color: "#0b1206", duration: 0.25, ease: "power2.out" }, 1.45);
+    // beat-grid: duplicate waves at 1.55 and 2.0
+    left.slice(1).forEach((sel) => {
+      tl.to(sel, { opacity: 0.42, color: "#8fa5a7", duration: 0.25 }, 1.55);
+    });
+    right.forEach((sel) => {
+      tl.to(sel, { opacity: 0.42, color: "#8fa5a7", duration: 0.25 }, 2.0);
+    });
+    right.forEach((sel) => {
+      tl.to(sel + " .s3-row-state", { textContent: "DUPLICATE_DROPPED", duration: 0.01 }, 2.0);
+    });
+    left.slice(1).forEach((sel) => {
+      tl.to(sel + " .s3-row-state", { textContent: "DUPLICATE_DROPPED", duration: 0.01 }, 1.55);
+    });
+    tl.to("#s3-r1 .s3-row-state", { textContent: "SETTLED", duration: 0.01 }, 1.42);
+
+    window.__timelines["s3"] = tl;
+  </script>
+</template>
