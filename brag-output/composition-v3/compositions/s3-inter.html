@@ -1,0 +1,31 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root { position: absolute; inset: 0; background: #080c10; overflow: hidden; }
+    .line {
+      position: absolute;
+      left: 112px; top: 50%;
+      transform: translateY(-50%);
+      font-family: "Inter", sans-serif;
+      font-weight: 800;
+      font-size: 116px;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      color: #eaf4ee;
+      margin: 0;
+      text-transform: uppercase;
+    }
+    .line em { font-style: italic; color: #7fe6b0; }
+  </style>
+
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <p id="t" class="line">No signal.<br /><em>Still settles.</em></p>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#t", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.32, ease: "power4.out" }, 0.02);
+    tl.to("#t", { opacity: 0, duration: 0.2, ease: "power2.in" }, 1.16);
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

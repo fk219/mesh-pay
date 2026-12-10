@@ -1,0 +1,25 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root { position: absolute; inset: 0; background: #000; overflow: hidden; }
+    .frame { position: absolute; inset: 0; overflow: hidden; }
+    #demo {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      will-change: transform;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div class="frame">
+      <video id="demo" src="assets/footage/demo.mp4" muted playsinline data-start="0" data-duration="4.4" data-layout-allow-overflow></video>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#demo", { scale: 1.06 }, { scale: 1.0, duration: 4.4, ease: "none" }, 0);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>
